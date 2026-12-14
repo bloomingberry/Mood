@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mood Tracker</title>
+<meta name="claude:search" content="Pelacak mood harian berbahasa Indonesia. Pilih 1–3 kata perasaan, tag faktor, dan catatan singkat, lalu lihat kalender bulanan berwarna dan statistik sederhana. Data tersimpan di browser. Mirip jurnal mood atau habit tracker.">
+<style>
+:root{--bg:#f6f4ec;--card:#fffefa;--tx:#26302a;--mu:#76796d;--bd:#e7e3d3;--g:#4a9d6e;--n:#e2ac2c;--b:#7a74d1;--ac:#2f7a52;--soft:#e9f1de;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141813;--card:#1d221b;--tx:#eef0e6;--mu:#a3a897;--bd:#333a2d;--g:#5bbd87;--n:#e9c35a;--b:#9a94ee;--ac:#3f9d6b;--soft:#1f2a1d}}
+:root[data-theme="dark"]{--bg:#141813;--card:#1d221b;--tx:#eef0e6;--mu:#a3a897;--bd:#333a2d;--g:#5bbd87;--n:#e9c35a;--b:#9a94ee;--ac:#3f9d6b;--soft:#1f2a1d}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:radial-gradient(900px 340px at 50% -80px,var(--soft),transparent),var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:560px;margin:0 auto;padding:16px}
+h1{font-size:27px;margin:8px 0 2px;letter-spacing:-.02em}.sub{margin:0 0 18px;color:var(--mu);font-size:15px}h2{font-size:17px;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:22px;padding:18px;margin-bottom:16px;box-shadow:0 2px 14px rgba(60,75,40,.08)}
+.mu{color:var(--mu);font-size:14px}.lab{font-size:12px;color:var(--mu);margin:10px 0 6px;text-transform:uppercase;letter-spacing:.04em}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{transition:all .15s;border:1.5px solid var(--bd);background:transparent;color:var(--tx);border-radius:999px;padding:7px 13px;font:inherit;font-size:15px;cursor:pointer}
+.chip.on{background:var(--c,var(--tx));border-color:var(--c,var(--tx));color:var(--tc,#fff);font-weight:600}
+.chip.t.on{background:var(--soft);border-color:var(--ac);color:var(--ac)}
+.chip.s{cursor:default;font-size:14px;padding:5px 11px}
+.add{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+input,select,textarea{font:inherit;font-size:15px;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:8px 10px}
+input{flex:1;min-width:110px}textarea{width:100%;resize:vertical}
+.btn{border:0;border-radius:12px;padding:11px 18px;font:inherit;font-weight:600;cursor:pointer;background:var(--ac);color:#fff}
+.btn.o{background:transparent;color:var(--tx);border:1px solid var(--bd);font-weight:500}
+.row{display:flex;gap:8px;align-items:center;margin-top:14px}#msg{font-size:14px;color:var(--g)}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.nav button{background:none;border:1px solid var(--bd);color:var(--tx);border-radius:10px;width:36px;height:36px;font-size:18px;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.hd{text-align:center;font-size:12px;color:var(--mu)}
+.day{aspect-ratio:1;border:1px solid var(--bd);border-radius:10px;background:transparent;color:var(--tx);font:inherit;font-size:14px;cursor:pointer;padding:0}
+.day.f{color:#fff;border-color:transparent;font-weight:700;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.day.td{outline:2px solid var(--tx);outline-offset:1px}.day.sel{box-shadow:0 0 0 3px var(--ac)}
+.leg{display:flex;gap:12px;font-size:12px;color:var(--mu);margin-top:10px;flex-wrap:wrap}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
+.ent{margin-top:10px;font-size:14px;color:var(--mu)}
+textarea#io{height:90px;margin-top:8px;font-size:12px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+</style></head>
+<body><main>
+<h1>🌿 Mood Tracker</h1><p class="sub">Apa yang kamu rasakan hari ini?</p>
+<section class="card" id="form"></section>
+<section class="card"><div class="nav"><button id="pv" aria-label="Bulan sebelumnya">‹</button><h2 id="mn" style="margin:0"></h2><button id="nx" aria-label="Bulan berikutnya">›</button></div>
+<div id="cal"></div>
+<div class="leg"><span><i style="background:var(--g)"></i>Enak</span><span><i style="background:var(--n)"></i>Netral</span><span><i style="background:var(--b)"></i>Nggak enak</span></div>
+<div class="ent" id="ent"></div></section>
+<section class="card"><h2>Statistik 30 hari terakhir</h2><div id="st"></div></section>
+<section class="card"><h2>Cadangan data</h2>
+<p class="mu" style="margin-top:0">Data tersimpan di browser perangkat ini saja. Salin teks cadangan di bawah untuk dipindah ke perangkat lain, atau tempel di sini lalu tekan Impor.</p>
+<div class="row" style="margin-top:0"><button class="btn o" id="exp">Tampilkan data</button><button class="btn o" id="imp">Impor</button></div>
+<textarea id="io" placeholder="Teks cadangan muncul di sini"></textarea><div class="mu" id="im"></div></section>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const GL={e:'Enak',n:'Netral',b:'Nggak enak'};
+const col={e:'var(--g)',n:'var(--n)',b:'var(--b)'};
+let S={entries:{},words:{e:['tenang','senang','semangat','bersyukur','bangga','lega'],n:['biasa aja','fokus','bosan','bingung'],b:['capek','cemas','sedih','kesal','kewalahan','kosong','kecewa']},tags:['tidur','kerja','olahraga','keluarga','teman','makan','cuaca','uang','belajar','istirahat']};
+try{const r=localStorage.getItem('mt1');if(r){const p=JSON.parse(r);if(p&&p.entries&&p.words&&p.tags)S=p}}catch(e){}
+const save=()=>{try{localStorage.setItem('mt1',JSON.stringify(S))}catch(e){}};
+const gOf=w=>{for(const k in S.words)if(S.words[k].includes(w))return k;return 'n'};
+const todayS=iso(new Date());
+let sel=todayS,cur=new Date(),D={w:[],t:[],note:''};
+cur=new Date(cur.getFullYear(),cur.getMonth(),1);
+function load(d){sel=d;const e=S.entries[d];D=e?{w:[...e.w],t:[...e.t],note:e.note||''}:{w:[],t:[],note:''}}
+function flash(t){$('#msg')&&($('#msg').textContent=t,setTimeout(()=>{const m=$('#msg');if(m)m.textContent=''},2200))}
+function form(){
+ const dt=new Date(sel+'T00:00');
+ const ttl=(sel===todayS?'Hari ini · ':'')+dt.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'});
+ let h='<h2>'+esc(ttl)+'</h2><div class="mu" style="margin-top:-6px">Pilih 1–3 kata perasaan</div>';
+ for(const k of ['e','n','b']){h+='<div class="lab"><i class="dot" style="background:'+col[k]+'"></i>'+GL[k]+'</div><div class="chips">'+S.words[k].map(w=>'<button class="chip'+(D.w.includes(w)?' on':'')+'" style="--c:'+col[k]+(k==='n'?';--tc:#3b2f08':'')+'" data-w="'+esc(w)+'">'+esc(w)+'</button>').join('')+'</div>'}
+ h+='<div class="add"><input id="nw" maxlength="24" placeholder="+ kata sendiri"><select id="ng"><option value="e">Enak</option><option value="n">Netral</option><option value="b">Nggak enak</option></select><button class="btn o" id="aw">Tambah</button></div>';
+ h+='<div class="lab">Faktor (opsional)</div><div class="chips">'+S.tags.map(t=>'<button class="chip t'+(D.t.includes(t)?' on':'')+'" data-t="'+esc(t)+'">'+esc(t)+'</button>').join('')+'</div>';
+ h+='<div class="add"><input id="nt" maxlength="24" placeholder="+ tag baru"><button class="btn o" id="at">Tambah</button></div>';
+ h+='<div class="lab">Catatan singkat</div><textarea id="note" rows="2" maxlength="500" placeholder="Kenapa hari ini begini?">'+esc(D.note)+'</textarea>';
+ h+='<div class="row"><button class="btn" id="sv">Simpan</button>'+(S.entries[sel]?'<button class="btn o" id="dl">Hapus</button>':'')+'<span id="msg"></span></div>';
+ $('#form').innerHTML=h;
+}
+function bg(e){
+ const ks=[...new Set(e.w.map(gOf))];const cs=e.w.map(w=>col[gOf(w)]);
+ if(!cs.length)return 'var(--tx)';
+ const u=[...new Set(cs)];if(u.length===1)return u[0];
+ const n=u.length;return 'linear-gradient(135deg,'+u.map((c,i)=>c+' '+(i*100/n)+'% '+((i+1)*100/n)+'%').join(',')+')';
+}
+function cal(){
+ const y=cur.getFullYear(),m=cur.getMonth();
+ $('#mn').textContent=cur.toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+ let h='<div class="grid">'+['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(x=>'<div class="hd">'+x+'</div>').join('');
+ const off=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate();
+ for(let i=0;i<off;i++)h+='<div></div>';
+ for(let d=1;d<=n;d++){const k=y+'-'+pad(m+1)+'-'+pad(d),e=S.entries[k];
+  h+='<button class="day'+(e&&e.w.length?' f':'')+(k===todayS?' td':'')+(k===sel?' sel':'')+'" data-d="'+k+'"'+(e&&e.w.length?' style="background:'+bg(e)+'"':'')+'>'+d+'</button>'}
+ $('#cal').innerHTML=h+'</div>';
+ const e=S.entries[sel];
+ $('#ent').innerHTML=e?'<b style="color:var(--tx)">'+esc(e.w.join(', ')||'–')+'</b>'+(e.t.length?'<br>Faktor: '+esc(e.t.join(', ')):'')+(e.note?'<br>'+esc(e.note):''):'Tap tanggal untuk melihat atau mengisi check-in hari itu.';
+}
+function stats(){
+ const f=new Date();f.setDate(f.getDate()-29);const fs=iso(f);
+ const es=Object.entries(S.entries).filter(([d])=>d>=fs);
+ if(!es.length){$('#st').innerHTML='<p class="mu" style="margin:0">Statistik muncul setelah kamu mengisi check-in.</p>';return}
+ const cw={},ct={};
+ es.forEach(([d,e])=>{e.w.forEach(w=>cw[w]=(cw[w]||0)+1);e.t.forEach(t=>ct[t]=(ct[t]||0)+1)});
+ const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,5);
+ const chips=a=>a.length?'<div class="chips">'+a.map(([k,v])=>'<span class="chip s">'+esc(k)+' <b>'+v+'</b></span>').join('')+'</div>':'<span class="mu">–</span>';
+ const tw=top(cw)[0];let ins='';
+ if(tw){const co={};es.filter(([d,e])=>e[1]===undefined&&0||e.w.includes(tw[0])).forEach(([d,e])=>e.t.forEach(t=>co[t]=(co[t]||0)+1));
+  const c=top(co).slice(0,3).map(x=>x[0]);
+  ins='<p class="mu">Kata paling sering: <b style="color:var(--tx)">'+esc(tw[0])+'</b>'+(c.length?', biasanya bareng faktor '+esc(c.join(', ')):'')+'.</p>'}
+ $('#st').innerHTML='<p class="mu" style="margin-top:0">'+es.length+' check-in dalam 30 hari terakhir.</p><div class="lab">Kata teratas</div>'+chips(top(cw))+'<div class="lab">Faktor teratas</div>'+chips(top(ct))+ins;
+}
+const all=()=>{form();cal();stats()};
+$('#form').addEventListener('click',ev=>{
+ const t=ev.target.closest('button');if(!t)return;
+ if(t.dataset.w){const w=t.dataset.w,i=D.w.indexOf(w);if(i>=0)D.w.splice(i,1);else if(D.w.length<3)D.w.push(w);else{flash('Maksimal 3 kata');return}form();return}
+ if(t.dataset.t){const x=t.dataset.t,i=D.t.indexOf(x);if(i>=0)D.t.splice(i,1);else D.t.push(x);form();return}
+ if(t.id==='aw'){const v=$('#nw').value.trim().toLowerCase();if(!v)return;const g=$('#ng').value;
+  if(!Object.values(S.words).some(a=>a.includes(v)))S.words[g].push(v);
+  if(!D.w.includes(v)&&D.w.length<3)D.w.push(v);save();form();return}
+ if(t.id==='at'){const v=$('#nt').value.trim().toLowerCase();if(!v)return;if(!S.tags.includes(v))S.tags.push(v);if(!D.t.includes(v))D.t.push(v);save();form();return}
+ if(t.id==='sv'){if(!D.w.length&&!D.t.length&&!D.note.trim()){flash('Pilih minimal satu kata');return}
+  S.entries[sel]={w:D.w,t:D.t,note:D.note.trim()};save();all();flash('Tersimpan');return}
+ if(t.id==='dl'){delete S.entries[sel];save();load(sel);all()}
+});
+$('#form').addEventListener('input',ev=>{if(ev.target.id==='note')D.note=ev.target.value});
+$('#cal').addEventListener('click',ev=>{const b=ev.target.closest('[data-d]');if(b){load(b.dataset.d);all()}});
+$('#pv').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()-1,1);cal()};
+$('#nx').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);cal()};
+$('#exp').onclick=()=>{const o=$('#io');o.value=JSON.stringify(S);o.focus();o.select();$('#im').textContent='Salin teks di atas sebagai cadangan.'};
+$('#imp').onclick=()=>{try{const p=JSON.parse($('#io').value);if(!p||!p.entries)throw 0;
+ Object.assign(S.entries,p.entries);
+ if(p.words)for(const k in p.words)(p.words[k]||[]).forEach(w=>{if(!Object.values(S.words).some(a=>a.includes(w)))S.words[k in S.words?k:'n'].push(w)});
+ (p.tags||[]).forEach(t=>{if(!S.tags.includes(t))S.tags.push(t)});
+ save();load(sel);all();$('#im').textContent='Impor berhasil.'}catch(e){$('#im').textContent='Teks cadangan tidak valid.'}};
+load(todayS);all();
+</script></body></html>
